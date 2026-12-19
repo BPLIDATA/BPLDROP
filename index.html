@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ค้นหารหัสเส้นทาง</title>
+
+<style>
+* { box-sizing: border-box; }
+body { font-family: Arial, sans-serif; background: #f1f5fb; margin: 0; padding: 20px; color: #172033; }
+.container { max-width: 700px; margin: auto; background: white; padding: 22px; border-radius: 18px; box-shadow: 0 5px 25px #0001; }
+h2 { margin-top: 0; }
+button { font-family: inherit; cursor: pointer; }
+
+#search { width: 100%; padding: 16px; font-size: 21px; border: 2px solid #d7e0ee; border-radius: 12px; outline: none; }
+#search:focus { border-color: #3678e5; }
+
+.toolbar { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.btn { padding: 10px 14px; font-size: 15px; border: 1px solid #d7e0ee; background: #fff; border-radius: 10px; color: #172033; }
+.btn.primary { background: #1559b7; border-color: #1559b7; color: #fff; }
+.btn.danger { color: #c62828; border-color: #f0c4c4; }
+.btn.danger.armed { background: #c62828; color: #fff; border-color: #c62828; }
+
+#results { margin-top: 18px; }
+.item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 15px; margin-bottom: 10px; border: 1px solid #ddd; border-left: 8px solid #ddd; border-radius: 12px; }
+.info { min-width: 0; }
+.code { font-size: 19px; font-weight: bold; word-break: break-all; }
+.detail { color: #687386; font-size: 14px; margin-top: 5px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; padding: 3px 10px; border-radius: 999px; background: #eef1f6; color: #3b475c; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.note { margin-top: 8px; font-size: 14px; color: #3b475c; background: #fff8e1; border-radius: 8px; padding: 6px 10px; white-space: pre-wrap; }
+.side { display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; }
+.number { font-size: 30px; font-weight: bold; color: #1559b7; background: #eaf2ff; padding: 8px 18px; border-radius: 10px; }
+.edit { border: 1px solid #d7e0ee; background: #fff; border-radius: 8px; padding: 6px 12px; font-size: 14px; }
+.empty { text-align: center; padding: 20px; color: #888; }
+
+.foot { margin-top: 18px; padding-top: 14px; border-top: 1px solid #eee; display: flex; gap: 8px; flex-wrap: wrap; }
+.foot .btn { font-size: 13px; padding: 8px 12px; }
+
+.item.editing { display: block; border-left-color: #3678e5; background: #f8fbff; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.field.full { grid-column: 1 / -1; }
+.field label, .lbl { font-size: 13px; color: #687386; }
+.field input, .field textarea { font-family: inherit; font-size: 16px; padding: 10px; border: 1px solid #d7e0ee; border-radius: 8px; width: 100%; background: #fff; }
+.swatches { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0; }
+.sw { width: 38px; height: 38px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px #c8d0dc; padding: 0; }
+.sw.on { box-shadow: 0 0 0 3px #172033; }
+.sw.none { background: repeating-linear-gradient(45deg, #fff, #fff 5px, #e3e7ee 5px, #e3e7ee 10px); }
+.actions { display: flex; gap: 8px; margin-top: 14px; }
+.actions .sp { flex: 1; }
+.ver { margin-top: 14px; font-size: 13px; color: #9aa4b5; text-align: center; }
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #172033; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; z-index: 20; }
+.toast[hidden] { display: none; }
+</style>
+</head>
+
+<body>
+<script>window.APP={};window.stat=function(n){var e=document.getElementById("stat");if(e)e.textContent+=" "+n;};window.addEventListener("error",function(e){var r=document.getElementById("results");if(r)r.innerHTML='<div class="empty" style="color:#c62828">เกิดข้อผิดพลาด: '+String(e.message).replace(/</g,"&lt;")+"</div>";});</script>
+
+<div class="container">
+<h2>🔎 ค้นหารหัสเส้นทาง</h2>
+<input type="search" id="search" placeholder="พิมพ์รหัส ชื่อ ประตู สี...">
+<div class="toolbar">
+  <button class="btn primary" id="addBtn">+ เพิ่มรหัส</button>
+</div>
+<div id="results"><div class="empty">กำลังโหลด...</div></div>
+
+<div class="foot">
+  <button class="btn" id="exportBtn">สำรองข้อมูล</button>
+  <button class="btn" id="importBtn">นำเข้าข้อมูล</button>
+  <button class="btn danger" id="resetBtn">คืนค่าเริ่มต้น</button>
+  <input type="file" id="importFile" accept=".json,application/json" hidden>
+</div>
+<div class="ver">ผู้พัฒนา ธนพงษ์ คิดประเสริฐ 630718 V6<span id="stat" hidden></span></div>
+</div>
+
+<datalist id="zoneList"></datalist>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+window.APP.DEFAULT_ROWS = [
+["49A","บางนา","2BNA","DO4"],
+["49B","ฉะเชิงเทรา","2CHA","DO4"],
+["50A","บางบอน","2BON","DO4"],
+["50B","สะพานสูง","5SPS","DO4"],
+["51A","เพชรบุรี","8PEC","DO4"],
+["51B","สำโรง","5SRG","DO4"],
+["52B","บางปลา","5BPA","DO4"],
+["52B","สมุทรสงคราม","7SAK","DO4"],
+["53A","ราชเทวะ","2RCT","DO4"],
+["53B","บางน้ำจืด","2BNJ","DO4"],
+["54A","บางขุนเทียน","2BKT","DO4"],
+["54B","พระรามที่ 9","2RM9","DO4"],
+["55B","บางขุนเทียน","5BKT","DO4"],
+["56A","กระทุ่มแบน","2KTB","DO4"],
+["56B","สะพานสูง","2SPS","DO4"],
+["57A","บางแก้ว","2BKE","DO4"],
+["57B","อ้อมน้อย","2ANO","DO4"],
+["58A","บ้านแพ้ว","5BAW","DO4"],
+["58B","แหลมฟ้าผ่า","2LFP","DO4"],
+
+["65B","แพรกษา","2PKS_BDC","DO5"],
+["66A","หนองจอก","5NJG_BDC","DO5"],
+["66B","ดอกไม้","2DMI_BDC","DO5"],
+["67A","บางเมืองใหม่","2BMN_BDC","DO5"],
+["67B","บางปู","2BPU_BDC","DO5"],
+["68A","สมุทรสาคร","5SAS_BDC","DO5"],
+["68B","สมุทรสาคร","5SAS_BDC","DO5"],
+["69A","ลาดกระบัง","2LKP_BDC","DO5"],
+["69B","ลาดกระบังออก","2SWT-BDC","DO5"],
+["70A","บางปะกง","2BAG_BDC","DO5"],
+["70B","พระโขนง","2PKN_BDC","DO5"],
+["71A-71B","บางเสาธง Return","2BST","DO5"],
+["72A","นิคมอุตสาหกรรม","5NOG_BDC","DO5"],
+["72B","นิคมอุตสาหกรรม","5NOG_BDC","DO5"],
+["73A-73B","บางเสาธง","2BST_BDC","DO5"],
+["74A","พระประแดง","5PPD-BDC","DO5"],
+["74B","ปากลัด","7PNB-BDC","DO5"],
+["75A","9BPL-01","892","DO5"],
+["75B","9BPL-02","883","DO5"],
+
+// DO7-8 ตามใบจด
+["D41","อ่อนนุช","2ONN","DO7-8 C10 ช่อง 1","21659"],
+["D42","หัวหิน","2HUH","DO7-8 C10 ช่อง 2","21062"],
+["D43","บางกระบี่","2BKB","DO7-8 C10 ช่อง 3","21007"],
+["D44","ประชาอุทิศ","2PCU","DO7-8 C10 ช่อง 4","21761"],
+
+["D45","พระรามที่ 3","2RM3","DO7-8 C9 ช่อง 1","21031"],
+["D46","บางเสาธง","5BST","DO7-8 C9 ช่อง 2","21284"],
+["C3-5","เขาย้อย","2KYY","DO7-8 C3 ช่อง 5","21450"],
+["C9-4","งาน Return","21920","DO7-8 C9 ช่อง 4","21920"],
+
+["D49","ประเวศ","2PRV","DO7-8 C8 ช่อง 1","21044"],
+["D50","บางจาก","2BGK","DO7-8 C8 ช่อง 2","21649"],
+["D51","หนองพลับ","2NPB","DO7-8 C8 ช่อง 3","21364"],
+["D52","บางมด","2BMO","DO7-8 C8 ช่อง 4","21034"],
+["D53","แสมดำ","2SMD","DO7-8 C8 ช่อง 5","21665"],
+["D54","ท้ายทาง","2TYA","DO7-8 C8 ช่อง 6","21078"],
+
+["D59","ธนบุรี","2TON","DO7-8 C7 ช่อง 1","21086"],
+["D57","บางแค","2BKA","DO7-8 C7 ช่อง 2","21012"],
+["D58","สนามบินน้ำ","2SSN","DO7-8 C7 ช่อง 3","21635"],
+["D56","สวนหลวง","2SUL","DO7-8 C7 ช่อง 4","21006"],
+["D60","พระสมุทรเจดีย์","2PSD","DO7-8 C7 ช่อง 5","21056"],
+
+["D62","บางคล้า","2BAO","DO7-8 C4 ช่อง 1","21686"],
+["D63","บางบ่อ","2BAY","DO7-8 C4 ช่อง 2","21504"],
+["D65","คลองด่าน","2KLD","DO7-8 C4 ช่อง 3","21413"],
+["D66","รองเมือง","2RNG","DO7-8 C4 ช่อง 4","21264"],
+["C4-5","สามพระยา","2SYA","DO7-8 C4 ช่อง 5","21886"],
+
+["C3-1","คลองถนน","2KTN","DO7-8 C3 ช่อง 1","21468"],
+["D70","ท่ามะ","2TND","DO7-8 C3 ช่อง 2","21917"],
+["D71","คลองตันเหนือ","5KTH","DO7-8 C3 ช่อง 3","21766"],
+["D72","ท้ายบ้าน","2TIB","DO7-8 C3 ช่อง 4","21651"],
+["","บางหว้า","2TON02","DO7-8 C3 ช่อง 5","21941"],
+
+["36","บางพลีใหญ่","2BPY","5 บ้าน","21043"],
+["37A","บางกรวย","2BGY","5 บ้าน","21033"],
+["37B","หนองแขม","2NOG","5 บ้าน","21059"],
+["38A","หนองแขม","2NOG","5 บ้าน","21059"],
+["38B","ยานนาวา","5YNW","5 บ้าน","21448"],
+["39","วังทองหลาง","2WTL","5 บ้าน","21013"],
+["40","บางปลา","2BPA","5 บ้าน","21002"]
+];
+stat("1 2");
+</script>
+<script>
+(function () {
+"use strict";
+var DEFAULT_ROWS = window.APP.DEFAULT_ROWS;
+
+var KEY = "route-search-data-v1";
+var COLORS = [
+  ["แดง", "#e5484d"], ["ส้ม", "#f76b15"], ["เหลือง", "#e5b700"], ["เขียว", "#30a46c"],
+  ["ฟ้า", "#0090ff"], ["ม่วง", "#8e4ec6"], ["ชมพู", "#e93d82"], ["เทา", "#8b8d98"]
+];
+
+function $(id) { return document.getElementById(id); }
+var search = $("search"), results = $("results");
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+
+function normalize(value) {
+  return String(value || "").toLowerCase().replace(/[\s_-]/g, "");
+}
+
+function defaults() {
+  return DEFAULT_ROWS.map(function (r, i) {
+    return {
+      id: "d" + i, no: r[0] || "", name: r[1] || "", code: r[2] || "",
+      zone: r[3] || "", ref: r[4] || "", gate: "", rank: "", color: "", note: ""
+    };
+  });
+}
+
+function load() {
+  try {
+    var t = localStorage.getItem(KEY);
+    if (t) {
+      var a = JSON.parse(t);
+      if (Array.isArray(a) && a.length) return a;
+    }
+  } catch (e) {}
+  return defaults();
+}
+
+var rows = load();
+
+var toastTimer;
+function toast(msg) {
+  var t = $("toast");
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.hidden = true; }, 2200);
+}
+
+function persist() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(rows));
+    return true;
+  } catch (e) {
+    toast("บันทึกในเครื่องไม่ได้ ให้กดสำรองข้อมูลเก็บไว้");
+    return false;
+  }
+}
+
+function colorHex(name) {
+  for (var i = 0; i < COLORS.length; i++) if (COLORS[i][0] === name) return COLORS[i][1];
+  return "";
+}
+
+// ---------- แสดงผล ----------
+var editingId = null;   // id ของแถวที่กำลังแก้ หรือ "new"
+var draftColor = "";
+
+function swatchHTML(sel) {
+  return '<button class="sw none' + (sel === "" ? " on" : "") + '" data-c="" title="ไม่ระบุ"></button>' +
+    COLORS.map(function (c) {
+      return '<button class="sw' + (sel === c[0] ? " on" : "") + '" data-c="' + c[0] +
+        '" title="' + c[0] + '" style="background:' + c[1] + '"></button>';
+    }).join("");
+}
+
+function cardHTML(r) {
+  var hex = colorHex(r.color);
+  var chips = [];
+  if (r.gate) chips.push('<span class="chip">🚪 ประตู ' + esc(r.gate) + "</span>");
+  if (r.rank) chips.push('<span class="chip">อันดับ ' + esc(r.rank) + "</span>");
+  if (hex) chips.push('<span class="chip"><span class="dot" style="background:' + hex + '"></span>' + esc(r.color) + "</span>");
+  return '<div class="item" style="border-left-color:' + (hex || "#ddd") + '">' +
+    '<div class="info">' +
+      '<div class="code">' + esc(r.code) + "</div>" +
+      '<div class="detail">' + esc(r.name) + " · " + esc(r.zone) +
+        (r.ref ? " · เลขอ้างอิง " + esc(r.ref) : "") + "</div>" +
+      (chips.length ? '<div class="chips">' + chips.join("") + "</div>" : "") +
+      (r.note ? '<div class="note">' + esc(r.note) + "</div>" : "") +
+    "</div>" +
+    '<div class="side"><div class="number">' + (esc(r.no) || "-") + "</div>" +
+      '<button class="edit" data-id="' + esc(r.id) + '">✏️ แก้ไข</button></div>' +
+  "</div>";
+}
+
+function field(key, label, val, cls) {
+  return '<div class="field ' + (cls || "") + '"><label>' + label + "</label>" +
+    '<input data-f="' + key + '" value="' + esc(val) + '" autocomplete="off"' +
+    (key === "zone" ? ' list="zoneList"' : "") + "></div>";
+}
+
+function formHTML(r, isNew) {
+  return '<div class="item editing">' +
+    '<div class="grid">' +
+      field("code", "รหัส", r.code) + field("no", "หมายเลข", r.no) +
+      field("name", "ชื่อพื้นที่", r.name, "full") +
+      field("zone", "โซน", r.zone) + field("ref", "เลขอ้างอิง", r.ref) +
+      field("gate", "ประตู", r.gate) + field("rank", "อันดับ", r.rank) +
+      '<div class="field full"><span class="lbl">สี</span><div class="swatches">' + swatchHTML(draftColor) + "</div></div>" +
+      '<div class="field full"><label>หมายเหตุ</label><textarea data-f="note" rows="2">' + esc(r.note) + "</textarea></div>" +
+    "</div>" +
+    '<div class="actions">' +
+      (isNew ? "" : '<button class="btn danger del">ลบ</button>') +
+      '<span class="sp"></span>' +
+      '<button class="btn cancel">ยกเลิก</button>' +
+      '<button class="btn primary save">บันทึก</button>' +
+    "</div></div>";
+}
+
+var BLANK = { no: "", name: "", code: "", zone: "", ref: "", gate: "", rank: "", color: "", note: "" };
+
+function render() {
+  var keyword = normalize(search.value);
+  var html = editingId === "new" ? formHTML(BLANK, true) : "";
+
+  if (!keyword) {
+    results.innerHTML = html + (editingId === "new" ? "" : '<div class="empty">พิมพ์เพื่อค้นหา</div>');
+    return;
+  }
+
+  var found = rows.filter(function (r) {
+    return [r.no, r.name, r.code, r.zone, r.ref, r.gate, r.rank, r.color, r.note]
+      .some(function (v) { return normalize(v).indexOf(keyword) !== -1; });
+  });
+
+  if (found.length === 0) {
+    results.innerHTML = html + '<div class="empty">ไม่พบข้อมูล</div>';
+    return;
+  }
+
+  results.innerHTML = html + found.map(function (r) {
+    return r.id === editingId ? formHTML(r, false) : cardHTML(r);
+  }).join("");
+}
+
+function fillZones() {
+  var seen = {}, out = [];
+  rows.forEach(function (r) { if (r.zone && !seen[r.zone]) { seen[r.zone] = 1; out.push(r.zone); } });
+  $("zoneList").innerHTML = out.map(function (z) { return '<option value="' + esc(z) + '">'; }).join("");
+}
+
+function startEdit(id) {
+  editingId = id;
+  var r = id === "new" ? BLANK : rows.filter(function (x) { return x.id === id; })[0];
+  if (!r) { editingId = null; return; }
+  draftColor = r.color || "";
+  fillZones();
+  render();
+  var card = results.querySelector(".editing");
+  if (card) {
+    try { card.scrollIntoView({ block: "center" }); } catch (e) {}
+    var first = card.querySelector('[data-f="code"]');
+    if (first) first.focus();
+  }
+}
+
+function saveEdit() {
+  var card = results.querySelector(".editing");
+  if (!card) return;
+  var rec = { color: draftColor };
+  ["code", "no", "name", "zone", "ref", "gate", "rank", "note"].forEach(function (k) {
+    rec[k] = card.querySelector('[data-f="' + k + '"]').value.trim();
+  });
+  if (!rec.code && !rec.name) { toast("ใส่รหัสหรือชื่อพื้นที่ก่อน"); return; }
+
+  if (editingId === "new") {
+    rec.id = "u" + Date.now() + Math.floor(Math.random() * 1000);
+    rows.push(rec);
+    search.value = rec.code || rec.name;
+  } else {
+    var r = rows.filter(function (x) { return x.id === editingId; })[0];
+    for (var k in rec) r[k] = rec[k];
+  }
+  editingId = null;
+  if (persist()) toast("บันทึกแล้ว");
+  render();
+}
+
+// ปุ่มที่ต้องกดสองครั้งเพื่อยืนยัน
+function armed(btn, armedText, label) {
+  if (btn.classList.contains("armed")) return true;
+  btn.classList.add("armed");
+  btn.textContent = armedText;
+  setTimeout(function () {
+    btn.classList.remove("armed");
+    btn.textContent = label;
+  }, 3000);
+  return false;
+}
+
+// ---------- เหตุการณ์ ----------
+try { render(); } catch (e) { results.innerHTML = '<div class="empty" style="color:#c62828">เกิดข้อผิดพลาด: ' + esc(e.message) + "</div>"; }
+search.addEventListener("input", function () {
+  editingId = null;
+  render();
+});
+
+results.addEventListener("click", function (e) {
+  var t = e.target;
+  var b = t.closest ? t.closest("button") : null;
+  if (!b) return;
+
+  if (b.classList.contains("edit")) { startEdit(b.getAttribute("data-id")); return; }
+  if (b.classList.contains("cancel")) { editingId = null; render(); return; }
+  if (b.classList.contains("save")) { saveEdit(); return; }
+
+  if (b.classList.contains("sw")) {
+    draftColor = b.getAttribute("data-c");
+    var all = results.querySelectorAll(".editing .sw");
+    for (var i = 0; i < all.length; i++) {
+      all[i].classList.toggle("on", all[i].getAttribute("data-c") === draftColor);
+    }
+    return;
+  }
+
+  if (b.classList.contains("del")) {
+    if (!armed(b, "กดอีกครั้งเพื่อลบ", "ลบ")) return;
+    rows = rows.filter(function (x) { return x.id !== editingId; });
+    editingId = null;
+    if (persist()) toast("ลบแล้ว");
+    render();
+  }
+});
+
+$("addBtn").addEventListener("click", function () { startEdit("new"); });
+
+window.APP.api = {
+  getRows: function () { return rows; },
+  setRows: function (r) { rows = r; },
+  render: render, toast: toast, persist: persist, defaults: defaults, armed: armed, KEY: KEY,
+  cancelEdit: function () { editingId = null; }
+};
+render();
+stat("3");
+})();
+</script>
+<script>
+(function () {
+"use strict";
+var api = window.APP && window.APP.api;
+if (!api) return;
+function $(id) { return document.getElementById(id); }
+
+try {
+  $("exportBtn").addEventListener("click", function () {
+    var blob = new Blob([JSON.stringify(api.getRows(), null, 2)], { type: "application/json" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "route-data.json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    api.toast("สำรองข้อมูลแล้ว");
+  });
+} catch (e) {}
+
+try {
+  $("importBtn").addEventListener("click", function () { $("importFile").click(); });
+  $("importFile").addEventListener("change", function (e) {
+    var file = e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var a = JSON.parse(reader.result);
+        if (!Array.isArray(a) || !a.every(function (x) { return x && typeof x === "object" && "code" in x; })) throw new Error("bad");
+        api.setRows(a.map(function (x, i) {
+          return {
+            id: String(x.id || "i" + i), no: x.no || "", name: x.name || "", code: x.code || "",
+            zone: x.zone || "", ref: x.ref || "", gate: x.gate || "", rank: x.rank || "",
+            color: x.color || "", note: x.note || ""
+          };
+        }));
+        api.persist();
+        api.cancelEdit();
+        api.render();
+        api.toast("นำเข้าข้อมูลแล้ว");
+      } catch (err) {
+        api.toast("ไฟล์ไม่ถูกต้อง");
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  });
+} catch (e) {}
+
+try {
+  $("resetBtn").addEventListener("click", function () {
+    var b = $("resetBtn");
+    if (!api.armed(b, "กดอีกครั้งเพื่อล้างทั้งหมด", "คืนค่าเริ่มต้น")) return;
+    try { localStorage.removeItem(api.KEY); } catch (e) {}
+    api.setRows(api.defaults());
+    api.cancelEdit();
+    api.render();
+    api.toast("คืนค่าเริ่มต้นแล้ว");
+  });
+} catch (e) {}
+
+stat("4");
+})();
+</script>
+
+
+</body>
+</html>
