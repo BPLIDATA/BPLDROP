@@ -6,78 +6,136 @@
 <title>ค้นหารหัสเส้นทาง</title>
 
 <style>
+:root {
+  --bg: #f1f5fb; --card: #fff; --text: #172033; --muted: #687386; --line: #ddd;
+  --blue: #1559b7; --onblue: #fff; --soft: #eaf2ff; --chip: #eef1f6; --chiptext: #3b475c;
+  --note: #fff8e1; --input: #fff; --border: #d7e0ee; --editbg: #f8fbff; --mark: #ffe58a;
+}
+[data-theme="dark"] {
+  --bg: #0f1520; --card: #18202e; --text: #e8edf5; --muted: #9aa7bb; --line: #2b3548;
+  --blue: #7db4ff; --onblue: #0f1520; --soft: #1f2f4a; --chip: #243046; --chiptext: #c5d0e2;
+  --note: #3a3320; --input: #111826; --border: #33405a; --editbg: #1b2638; --mark: #7a6a1c;
+}
 * { box-sizing: border-box; }
-body { font-family: Arial, sans-serif; background: #f1f5fb; margin: 0; padding: 20px; color: #172033; }
-.container { max-width: 700px; margin: auto; background: white; padding: 22px; border-radius: 18px; box-shadow: 0 5px 25px #0001; }
-h2 { margin-top: 0; }
-button { font-family: inherit; cursor: pointer; }
+body { font-family: Arial, sans-serif; background: var(--bg); margin: 0; padding: 20px; color: var(--text); }
+.container { max-width: 700px; margin: auto; background: var(--card); padding: 22px; border-radius: 18px; box-shadow: 0 5px 25px #0001; }
+h2 { margin: 0; }
+button { font-family: inherit; cursor: pointer; color: var(--text); }
+mark { background: var(--mark); color: inherit; border-radius: 3px; padding: 0 1px; }
 
-#search { width: 100%; padding: 16px; font-size: 21px; border: 2px solid #d7e0ee; border-radius: 12px; outline: none; }
-#search:focus { border-color: #3678e5; }
+.top { position: sticky; top: 0; z-index: 5; background: var(--card); padding: 4px 0 6px; }
+.head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+#search { width: 100%; padding: 16px; font-size: 21px; border: 2px solid var(--border); border-radius: 12px; outline: none; background: var(--input); color: var(--text); }
+#search:focus { border-color: var(--blue); }
 
-.toolbar { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-.btn { padding: 10px 14px; font-size: 15px; border: 1px solid #d7e0ee; background: #fff; border-radius: 10px; color: #172033; }
-.btn.primary { background: #1559b7; border-color: #1559b7; color: #fff; }
-.btn.danger { color: #c62828; border-color: #f0c4c4; }
+.fchips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 2px; -webkit-overflow-scrolling: touch; }
+.fchip { flex: 0 0 auto; padding: 7px 14px; font-size: 14px; border: 1px solid var(--border); background: var(--card); border-radius: 999px; }
+.fchip.on { background: var(--blue); border-color: var(--blue); color: var(--onblue); }
+
+.toolbar { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.count { color: var(--muted); font-size: 14px; }
+.btn { padding: 10px 14px; font-size: 15px; border: 1px solid var(--border); background: var(--card); border-radius: 10px; color: var(--text); }
+.btn.primary { background: var(--blue); border-color: var(--blue); color: var(--onblue); }
+.btn.danger { color: #e5484d; border-color: #e5484d55; }
 .btn.danger.armed { background: #c62828; color: #fff; border-color: #c62828; }
 
-#results { margin-top: 18px; }
-.item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 15px; margin-bottom: 10px; border: 1px solid #ddd; border-left: 8px solid #ddd; border-radius: 12px; }
-.info { min-width: 0; }
+#results { margin-top: 14px; }
+.item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 15px; margin-bottom: 10px; border: 1px solid var(--line); border-left: 8px solid var(--line); border-radius: 12px; }
+.info { min-width: 0; flex: 1; }
 .code { font-size: 19px; font-weight: bold; word-break: break-all; }
-.detail { color: #687386; font-size: 14px; margin-top: 5px; }
+.code.copy { cursor: pointer; }
+.detail { color: var(--muted); font-size: 14px; margin-top: 5px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.chip { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; padding: 3px 10px; border-radius: 999px; background: #eef1f6; color: #3b475c; }
+.chip { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; padding: 3px 10px; border-radius: 999px; background: var(--chip); color: var(--chiptext); }
 .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-.note { margin-top: 8px; font-size: 14px; color: #3b475c; background: #fff8e1; border-radius: 8px; padding: 6px 10px; white-space: pre-wrap; }
+.note { margin-top: 8px; font-size: 14px; color: var(--text); background: var(--note); border-radius: 8px; padding: 6px 10px; white-space: pre-wrap; }
 .side { display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; }
-.number { font-size: 30px; font-weight: bold; color: #1559b7; background: #eaf2ff; padding: 8px 18px; border-radius: 10px; }
-.edit { border: 1px solid #d7e0ee; background: #fff; border-radius: 8px; padding: 6px 12px; font-size: 14px; }
-.empty { text-align: center; padding: 20px; color: #888; }
+.number { font-size: 30px; font-weight: bold; color: var(--blue); background: var(--soft); padding: 8px 18px; border-radius: 10px; }
+.row { display: flex; gap: 6px; }
+.edit, .fav { border: 1px solid var(--border); background: var(--card); border-radius: 8px; padding: 6px 12px; font-size: 14px; }
+.fav { font-size: 17px; color: #e5b700; }
+.fav.on { background: var(--note); }
+.empty { text-align: center; padding: 20px; color: var(--muted); }
+.recent { text-align: center; margin-top: 4px; }
+.recent .lbl { display: block; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.rchip { margin: 3px; padding: 6px 14px; font-size: 14px; border: 1px solid var(--border); background: var(--card); border-radius: 999px; }
 
-.foot { margin-top: 18px; padding-top: 14px; border-top: 1px solid #eee; display: flex; gap: 8px; flex-wrap: wrap; }
-.foot .btn { font-size: 13px; padding: 8px 12px; }
-
-.item.editing { display: block; border-left-color: #3678e5; background: #f8fbff; }
+.item.editing { display: block; border-left-color: var(--blue); background: var(--editbg); }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .field.full { grid-column: 1 / -1; }
-.field label, .lbl { font-size: 13px; color: #687386; }
-.field input, .field textarea { font-family: inherit; font-size: 16px; padding: 10px; border: 1px solid #d7e0ee; border-radius: 8px; width: 100%; background: #fff; }
+.field label, .lbl2 { font-size: 13px; color: var(--muted); }
+.field input, .field textarea { font-family: inherit; font-size: 16px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; width: 100%; background: var(--input); color: var(--text); }
 .swatches { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0; }
-.sw { width: 38px; height: 38px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px #c8d0dc; padding: 0; }
-.sw.on { box-shadow: 0 0 0 3px #172033; }
+.sw { width: 38px; height: 38px; border-radius: 50%; border: 3px solid var(--card); box-shadow: 0 0 0 1px var(--border); padding: 0; }
+.sw.on { box-shadow: 0 0 0 3px var(--text); }
 .sw.none { background: repeating-linear-gradient(45deg, #fff, #fff 5px, #e3e7ee 5px, #e3e7ee 10px); }
 .actions { display: flex; gap: 8px; margin-top: 14px; }
 .actions .sp { flex: 1; }
-.ver { margin-top: 14px; font-size: 13px; color: #9aa4b5; text-align: center; }
+
+.foot { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); display: flex; gap: 8px; flex-wrap: wrap; }
+.foot .btn { font-size: 13px; padding: 8px 12px; }
+.ver { margin-top: 14px; font-size: 13px; color: var(--muted); text-align: center; opacity: .8; }
+.login { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--editbg); }
+.login[hidden] { display: none; }
+.login input[type=password] { flex: 1 1 180px; font-size: 16px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--input); color: var(--text); }
+.rem { font-size: 13px; color: var(--muted); }
+.loginmsg { flex-basis: 100%; font-size: 13px; color: #e5484d; }
+.hbtns { display: flex; gap: 8px; }
+.adminonly { display: none; }
+body.admin .adminonly { display: block; }
+body.admin .btn.adminonly, body.admin .edit.adminonly { display: inline-block; }
+body.admin .foot.adminonly { display: flex; }
 .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); background: #172033; color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; z-index: 20; }
 .toast[hidden] { display: none; }
 </style>
 </head>
 
 <body>
-<script>window.APP={};window.stat=function(n){var e=document.getElementById("stat");if(e)e.textContent+=" "+n;};window.addEventListener("error",function(e){var r=document.getElementById("results");if(r)r.innerHTML='<div class="empty" style="color:#c62828">เกิดข้อผิดพลาด: '+String(e.message).replace(/</g,"&lt;")+"</div>";});</script>
+<script>window.APP={};window.stat=function(n){var e=document.getElementById("stat");if(e)e.textContent+=" "+n;};try{if(localStorage.getItem("route-theme-v1")==="dark")document.documentElement.setAttribute("data-theme","dark");}catch(e){}window.addEventListener("error",function(e){var r=document.getElementById("results");if(r)r.innerHTML='<div class="empty" style="color:#c62828">เกิดข้อผิดพลาด: '+String(e.message).replace(/</g,"&lt;")+"</div>";});</script>
+
+<script>
+/* ===== ตั้งค่าซิงก์สด (Firebase) =====
+   ถ้าปล่อยว่าง เว็บจะทำงานแบบเดิม (แก้ในเครื่องได้เลย) */
+window.APP.CONFIG = { apiKey: "", databaseURL: "", adminEmail: "" };
+</script>
 
 <div class="container">
-<h2>🔎 ค้นหารหัสเส้นทาง</h2>
-<input type="search" id="search" placeholder="พิมพ์รหัส ชื่อ ประตู สี...">
-<div class="toolbar">
-  <button class="btn primary" id="addBtn">+ เพิ่มรหัส</button>
-</div>
-<div id="results"><div class="empty">กำลังโหลด...</div></div>
+  <div class="top">
+    <div class="head">
+      <h2>🔎 ค้นหารหัสเส้นทาง</h2>
+      <div class="hbtns"><button class="btn" id="lockBtn" title="เข้าโหมดแก้ไข">🔒</button><button class="btn" id="themeBtn" title="สลับโหมดมืด">🌙</button></div>
+    </div>
+    <input type="search" id="search" placeholder="พิมพ์รหัส ชื่อ ประตู สี..." autocomplete="off">
+    <div id="chips" class="fchips"></div>
+  </div>
 
-<div class="foot">
-  <button class="btn" id="exportBtn">สำรองข้อมูล</button>
-  <button class="btn" id="importBtn">นำเข้าข้อมูล</button>
-  <button class="btn danger" id="resetBtn">คืนค่าเริ่มต้น</button>
-  <input type="file" id="importFile" accept=".json,application/json" hidden>
-</div>
-<div class="ver">ผู้พัฒนา ธนพงษ์ คิดประเสริฐ 630718 V6<span id="stat" hidden></span></div>
+  <div class="login" id="login" hidden>
+    <input type="password" id="pw" placeholder="ใส่รหัสเพื่อแก้ไข" autocomplete="current-password">
+    <label class="rem"><input type="checkbox" id="remember"> จำเครื่องนี้</label>
+    <button class="btn primary" id="loginGo">เข้าสู่ระบบ</button>
+    <button class="btn" id="loginX">ยกเลิก</button>
+    <div class="loginmsg" id="loginMsg"></div>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn primary adminonly" id="addBtn">+ เพิ่มรหัส</button>
+    <span id="count" class="count"></span>
+  </div>
+
+  <div id="results"><div class="empty">กำลังโหลด...</div></div>
+
+  <div class="foot adminonly">
+    <button class="btn" id="exportBtn">สำรองข้อมูล</button>
+    <button class="btn" id="importBtn">นำเข้าข้อมูล</button>
+    <button class="btn danger" id="resetBtn">คืนค่าเริ่มต้น</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+  </div>
+  <div class="ver" id="sync"></div>
+  <div class="ver">ผู้พัฒนา ธนพงษ์ คิดประเสริฐ 630718 V8<span id="stat" hidden></span></div>
 </div>
 
 <datalist id="zoneList"></datalist>
-
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -166,34 +224,47 @@ window.APP.DEFAULT_ROWS = [
 ["39","วังทองหลาง","2WTL","5 บ้าน","21013"],
 ["40","บางปลา","2BPA","5 บ้าน","21002"]
 ];
-stat("1 2");
+if (window.stat) stat("1 2");
 </script>
+
 <script>
 (function () {
 "use strict";
-var DEFAULT_ROWS = window.APP.DEFAULT_ROWS;
-
-var KEY = "route-search-data-v1";
+var A = window.APP;
+var C = A.CONFIG || {};
+A.remote = !!(C.apiKey && C.databaseURL && C.adminEmail);
+var KEY = "route-search-data-v1", FKEY = "route-fav-v1", RKEY = "route-recent-v1", CKEY = "route-cache-v1";
 var COLORS = [
   ["แดง", "#e5484d"], ["ส้ม", "#f76b15"], ["เหลือง", "#e5b700"], ["เขียว", "#30a46c"],
   ["ฟ้า", "#0090ff"], ["ม่วง", "#8e4ec6"], ["ชมพู", "#e93d82"], ["เทา", "#8b8d98"]
 ];
 
 function $(id) { return document.getElementById(id); }
-var search = $("search"), results = $("results");
+var search = $("search"), results = $("results"), chipsEl = $("chips"), countEl = $("count");
 
 function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
   });
 }
-
-function normalize(value) {
-  return String(value || "").toLowerCase().replace(/[\s_-]/g, "");
+function normalize(v) { return String(v || "").toLowerCase().replace(/[\s_-]/g, ""); }
+function up(el, cls) {
+  while (el && el !== document) {
+    if (el.classList && el.classList.contains(cls)) return el;
+    el = el.parentNode;
+  }
+  return null;
+}
+function lget(k, fb) {
+  try { var t = localStorage.getItem(k); if (t) return JSON.parse(t); } catch (e) {}
+  return fb;
+}
+function lset(k, v) {
+  try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; }
 }
 
 function defaults() {
-  return DEFAULT_ROWS.map(function (r, i) {
+  return A.DEFAULT_ROWS.map(function (r, i) {
     return {
       id: "d" + i, no: r[0] || "", name: r[1] || "", code: r[2] || "",
       zone: r[3] || "", ref: r[4] || "", gate: "", rank: "", color: "", note: ""
@@ -201,18 +272,14 @@ function defaults() {
   });
 }
 
-function load() {
-  try {
-    var t = localStorage.getItem(KEY);
-    if (t) {
-      var a = JSON.parse(t);
-      if (Array.isArray(a) && a.length) return a;
-    }
-  } catch (e) {}
-  return defaults();
-}
-
-var rows = load();
+var loaded = A.remote ? lget(CKEY, null) : lget(KEY, null);
+var st = {
+  rows: (Array.isArray(loaded) && loaded.length) ? loaded : defaults(),
+  favs: lget(FKEY, []), recents: lget(RKEY, []),
+  editingId: null, draftColor: "", zone: "", favOnly: false
+};
+if (!Array.isArray(st.favs)) st.favs = [];
+if (!Array.isArray(st.recents)) st.recents = [];
 
 var toastTimer;
 function toast(msg) {
@@ -222,25 +289,215 @@ function toast(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(function () { t.hidden = true; }, 2200);
 }
-
+function stopEdit() {
+  st.editingId = null;
+  if (A.applyPending) A.applyPending();
+}
 function persist() {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(rows));
-    return true;
-  } catch (e) {
-    toast("บันทึกในเครื่องไม่ได้ ให้กดสำรองข้อมูลเก็บไว้");
+  if (A.remote) {
+    if (A.push) { A.push(st.rows); return true; }
+    toast("ระบบซิงก์ไม่ทำงาน");
     return false;
   }
+  if (lset(KEY, st.rows)) return true;
+  toast("บันทึกในเครื่องไม่ได้ ให้กดสำรองข้อมูลเก็บไว้");
+  return false;
 }
-
 function colorHex(name) {
   for (var i = 0; i < COLORS.length; i++) if (COLORS[i][0] === name) return COLORS[i][1];
   return "";
 }
+function groupOf(z) {
+  z = String(z || "");
+  return /^DO\d/.test(z) ? z.split(" ")[0] : z;
+}
+function isFav(id) { return st.favs.indexOf(id) !== -1; }
 
-// ---------- แสดงผล ----------
-var editingId = null;   // id ของแถวที่กำลังแก้ หรือ "new"
-var draftColor = "";
+function hl(text, raw) {
+  text = String(text == null ? "" : text);
+  var k = String(raw || "").trim().toLowerCase();
+  if (!k) return esc(text);
+  var i = text.toLowerCase().indexOf(k);
+  if (i < 0) return esc(text);
+  return esc(text.slice(0, i)) + "<mark>" + esc(text.slice(i, i + k.length)) + "</mark>" + esc(text.slice(i + k.length));
+}
+
+function addRecent(raw) {
+  raw = String(raw || "").trim();
+  if (raw.length < 2) return;
+  st.recents = st.recents.filter(function (x) { return x !== raw; });
+  st.recents.unshift(raw);
+  st.recents = st.recents.slice(0, 6);
+  lset(RKEY, st.recents);
+}
+
+function copyText(t) {
+  function fallback() {
+    try {
+      var ta = document.createElement("textarea");
+      ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    } catch (e) {}
+  }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t).then(function () {}, fallback);
+      return;
+    }
+  } catch (e) {}
+  fallback();
+}
+
+function cardHTML(r, raw) {
+  var hex = colorHex(r.color), chips = [], fav = isFav(r.id);
+  if (r.gate) chips.push('<span class="chip">🚪 ประตู ' + esc(r.gate) + "</span>");
+  if (r.rank) chips.push('<span class="chip">อันดับ ' + esc(r.rank) + "</span>");
+  if (hex) chips.push('<span class="chip"><span class="dot" style="background:' + hex + '"></span>' + esc(r.color) + "</span>");
+  return '<div class="item" style="border-left-color:' + (hex || "var(--line)") + '">' +
+    '<div class="info">' +
+      '<div class="code copy" data-code="' + esc(r.code) + '" title="แตะเพื่อคัดลอก">' + hl(r.code, raw) + "</div>" +
+      '<div class="detail">' + hl(r.name, raw) + " · " + esc(r.zone) +
+        (r.ref ? " · เลขอ้างอิง " + hl(r.ref, raw) : "") + "</div>" +
+      (chips.length ? '<div class="chips">' + chips.join("") + "</div>" : "") +
+      (r.note ? '<div class="note">' + esc(r.note) + "</div>" : "") +
+    "</div>" +
+    '<div class="side"><div class="number">' + (esc(r.no) || "-") + "</div>" +
+      '<div class="row"><button class="fav' + (fav ? " on" : "") + '" data-id="' + esc(r.id) + '" title="โปรด">' + (fav ? "★" : "☆") + "</button>" +
+      '<button class="edit adminonly" data-id="' + esc(r.id) + '">✏️</button></div></div>' +
+  "</div>";
+}
+
+function compute() {
+  var raw = search.value, k = normalize(raw);
+  var base = st.rows.filter(function (r) {
+    if (st.favOnly && !isFav(r.id)) return false;
+    if (st.zone && groupOf(r.zone) !== st.zone) return false;
+    return true;
+  });
+  if (!k) return { raw: raw, k: k, list: (st.zone || st.favOnly) ? base : null };
+  var scored = [];
+  base.forEach(function (r, i) {
+    var c = normalize(r.code), s = -1;
+    if (c === k) s = 0;
+    else if (c.indexOf(k) === 0) s = 1;
+    else if (c.indexOf(k) !== -1) s = 2;
+    else if ([r.no, r.name, r.zone, r.ref, r.gate, r.rank, r.color, r.note].some(function (v) { return normalize(v).indexOf(k) !== -1; })) s = 3;
+    if (s >= 0) scored.push({ r: r, s: s, i: i });
+  });
+  scored.sort(function (a, b) { return a.s - b.s || a.i - b.i; });
+  return { raw: raw, k: k, list: scored.map(function (x) { return x.r; }) };
+}
+
+function renderChips() {
+  var groups = [], seen = {};
+  st.rows.forEach(function (r) {
+    var g = groupOf(r.zone);
+    if (g && !seen[g]) { seen[g] = 1; groups.push(g); }
+  });
+  var h = '<button class="fchip' + ((!st.zone && !st.favOnly) ? " on" : "") + '" data-zone="">ทั้งหมด</button>';
+  groups.forEach(function (g) {
+    h += '<button class="fchip' + (st.zone === g ? " on" : "") + '" data-zone="' + esc(g) + '">' + esc(g) + "</button>";
+  });
+  h += '<button class="fchip' + (st.favOnly ? " on" : "") + '" data-fav="1">★ โปรด (' + st.favs.length + ")</button>";
+  chipsEl.innerHTML = h;
+}
+
+function recentHTML() {
+  if (!st.recents.length) return "";
+  return '<div class="recent"><span class="lbl">ค้นล่าสุด</span>' +
+    st.recents.map(function (q) { return '<button class="rchip" data-q="' + esc(q) + '">' + esc(q) + "</button>"; }).join("") +
+    "</div>";
+}
+
+function render() {
+  renderChips();
+  var c = compute(), html = "";
+  if (st.editingId === "new" && A.formHTML) html += A.formHTML(A.BLANK, true);
+  if (c.list === null) {
+    countEl.textContent = "";
+    html += '<div class="empty">พิมพ์เพื่อค้นหา หรือเลือกโซนด้านบน</div>' + recentHTML();
+  } else if (!c.list.length) {
+    countEl.textContent = "พบ 0 รายการ";
+    html += '<div class="empty">' + ((st.favOnly && !c.k) ? "ยังไม่มีรายการโปรด กดดาวที่การ์ดเพื่อเพิ่ม" : "ไม่พบข้อมูล") + "</div>";
+  } else {
+    countEl.textContent = "พบ " + c.list.length + " รายการ";
+    html += c.list.map(function (r) {
+      return (r.id === st.editingId && A.formHTML) ? A.formHTML(r, false) : cardHTML(r, c.raw);
+    }).join("");
+  }
+  results.innerHTML = html;
+}
+
+// เหตุการณ์ฝั่งผู้ใช้ทั่วไป
+search.addEventListener("input", function () { stopEdit(); render(); });
+search.addEventListener("keydown", function (e) {
+  if (e.key === "Enter") { addRecent(search.value); search.blur(); }
+});
+
+chipsEl.addEventListener("click", function (e) {
+  var b = up(e.target, "fchip");
+  if (!b) return;
+  if (b.getAttribute("data-fav")) {
+    st.favOnly = !st.favOnly;
+  } else {
+    st.zone = b.getAttribute("data-zone") || "";
+    st.favOnly = false;
+  }
+  stopEdit();
+  render();
+});
+
+results.addEventListener("click", function (e) {
+  var t = e.target, b;
+  if ((b = up(t, "fav"))) {
+    var id = b.getAttribute("data-id"), i = st.favs.indexOf(id);
+    if (i === -1) st.favs.push(id); else st.favs.splice(i, 1);
+    lset(FKEY, st.favs);
+    render();
+    return;
+  }
+  if ((b = up(t, "copy"))) {
+    var code = b.getAttribute("data-code");
+    copyText(code);
+    addRecent(search.value);
+    toast("คัดลอก " + code + " แล้ว");
+    return;
+  }
+  if ((b = up(t, "rchip"))) {
+    search.value = b.getAttribute("data-q");
+    stopEdit();
+    render();
+  }
+});
+
+A.st = st;
+A.fn = {
+  render: render, toast: toast, persist: persist, defaults: defaults, esc: esc,
+  up: up, colorHex: colorHex, COLORS: COLORS, KEY: KEY,
+  saveFavs: function () { lset(FKEY, st.favs); },
+  cacheRows: function (r) { lset(CKEY, r); }
+};
+A.canEdit = !A.remote;
+if (A.canEdit) document.body.classList.add("admin");
+if (!A.remote && $("lockBtn")) $("lockBtn").hidden = true;
+render();
+if (window.stat) stat("3");
+})();
+</script>
+
+<script>
+(function () {
+"use strict";
+var A = window.APP;
+if (!A || !A.fn) return;
+var st = A.st, fn = A.fn, esc = fn.esc, up = fn.up, COLORS = fn.COLORS;
+function $(id) { return document.getElementById(id); }
+var search = $("search"), results = $("results");
+
+var BLANK = { no: "", name: "", code: "", zone: "", ref: "", gate: "", rank: "", color: "", note: "" };
+A.BLANK = BLANK;
 
 function swatchHTML(sel) {
   return '<button class="sw none' + (sel === "" ? " on" : "") + '" data-c="" title="ไม่ระบุ"></button>' +
@@ -249,40 +506,18 @@ function swatchHTML(sel) {
         '" title="' + c[0] + '" style="background:' + c[1] + '"></button>';
     }).join("");
 }
-
-function cardHTML(r) {
-  var hex = colorHex(r.color);
-  var chips = [];
-  if (r.gate) chips.push('<span class="chip">🚪 ประตู ' + esc(r.gate) + "</span>");
-  if (r.rank) chips.push('<span class="chip">อันดับ ' + esc(r.rank) + "</span>");
-  if (hex) chips.push('<span class="chip"><span class="dot" style="background:' + hex + '"></span>' + esc(r.color) + "</span>");
-  return '<div class="item" style="border-left-color:' + (hex || "#ddd") + '">' +
-    '<div class="info">' +
-      '<div class="code">' + esc(r.code) + "</div>" +
-      '<div class="detail">' + esc(r.name) + " · " + esc(r.zone) +
-        (r.ref ? " · เลขอ้างอิง " + esc(r.ref) : "") + "</div>" +
-      (chips.length ? '<div class="chips">' + chips.join("") + "</div>" : "") +
-      (r.note ? '<div class="note">' + esc(r.note) + "</div>" : "") +
-    "</div>" +
-    '<div class="side"><div class="number">' + (esc(r.no) || "-") + "</div>" +
-      '<button class="edit" data-id="' + esc(r.id) + '">✏️ แก้ไข</button></div>' +
-  "</div>";
-}
-
 function field(key, label, val, cls) {
   return '<div class="field ' + (cls || "") + '"><label>' + label + "</label>" +
     '<input data-f="' + key + '" value="' + esc(val) + '" autocomplete="off"' +
     (key === "zone" ? ' list="zoneList"' : "") + "></div>";
 }
-
 function formHTML(r, isNew) {
-  return '<div class="item editing">' +
-    '<div class="grid">' +
+  return '<div class="item editing"><div class="grid">' +
       field("code", "รหัส", r.code) + field("no", "หมายเลข", r.no) +
       field("name", "ชื่อพื้นที่", r.name, "full") +
       field("zone", "โซน", r.zone) + field("ref", "เลขอ้างอิง", r.ref) +
       field("gate", "ประตู", r.gate) + field("rank", "อันดับ", r.rank) +
-      '<div class="field full"><span class="lbl">สี</span><div class="swatches">' + swatchHTML(draftColor) + "</div></div>" +
+      '<div class="field full"><span class="lbl2">สี</span><div class="swatches">' + swatchHTML(st.draftColor) + "</div></div>" +
       '<div class="field full"><label>หมายเหตุ</label><textarea data-f="note" rows="2">' + esc(r.note) + "</textarea></div>" +
     "</div>" +
     '<div class="actions">' +
@@ -292,46 +527,26 @@ function formHTML(r, isNew) {
       '<button class="btn primary save">บันทึก</button>' +
     "</div></div>";
 }
+A.formHTML = formHTML;
 
-var BLANK = { no: "", name: "", code: "", zone: "", ref: "", gate: "", rank: "", color: "", note: "" };
-
-function render() {
-  var keyword = normalize(search.value);
-  var html = editingId === "new" ? formHTML(BLANK, true) : "";
-
-  if (!keyword) {
-    results.innerHTML = html + (editingId === "new" ? "" : '<div class="empty">พิมพ์เพื่อค้นหา</div>');
-    return;
-  }
-
-  var found = rows.filter(function (r) {
-    return [r.no, r.name, r.code, r.zone, r.ref, r.gate, r.rank, r.color, r.note]
-      .some(function (v) { return normalize(v).indexOf(keyword) !== -1; });
-  });
-
-  if (found.length === 0) {
-    results.innerHTML = html + '<div class="empty">ไม่พบข้อมูล</div>';
-    return;
-  }
-
-  results.innerHTML = html + found.map(function (r) {
-    return r.id === editingId ? formHTML(r, false) : cardHTML(r);
-  }).join("");
+function rowById(id) {
+  for (var i = 0; i < st.rows.length; i++) if (st.rows[i].id === id) return st.rows[i];
+  return null;
 }
-
 function fillZones() {
   var seen = {}, out = [];
-  rows.forEach(function (r) { if (r.zone && !seen[r.zone]) { seen[r.zone] = 1; out.push(r.zone); } });
+  st.rows.forEach(function (r) { if (r.zone && !seen[r.zone]) { seen[r.zone] = 1; out.push(r.zone); } });
   $("zoneList").innerHTML = out.map(function (z) { return '<option value="' + esc(z) + '">'; }).join("");
 }
 
 function startEdit(id) {
-  editingId = id;
-  var r = id === "new" ? BLANK : rows.filter(function (x) { return x.id === id; })[0];
-  if (!r) { editingId = null; return; }
-  draftColor = r.color || "";
+  if (!A.canEdit) return;
+  var r = id === "new" ? BLANK : rowById(id);
+  if (!r) return;
+  st.editingId = id;
+  st.draftColor = r.color || "";
   fillZones();
-  render();
+  fn.render();
   var card = results.querySelector(".editing");
   if (card) {
     try { card.scrollIntoView({ block: "center" }); } catch (e) {}
@@ -343,26 +558,26 @@ function startEdit(id) {
 function saveEdit() {
   var card = results.querySelector(".editing");
   if (!card) return;
-  var rec = { color: draftColor };
+  var rec = { color: st.draftColor };
   ["code", "no", "name", "zone", "ref", "gate", "rank", "note"].forEach(function (k) {
     rec[k] = card.querySelector('[data-f="' + k + '"]').value.trim();
   });
-  if (!rec.code && !rec.name) { toast("ใส่รหัสหรือชื่อพื้นที่ก่อน"); return; }
+  if (!rec.code && !rec.name) { fn.toast("ใส่รหัสหรือชื่อพื้นที่ก่อน"); return; }
 
-  if (editingId === "new") {
+  if (st.editingId === "new") {
     rec.id = "u" + Date.now() + Math.floor(Math.random() * 1000);
-    rows.push(rec);
+    st.rows.push(rec);
+    st.zone = ""; st.favOnly = false;
     search.value = rec.code || rec.name;
   } else {
-    var r = rows.filter(function (x) { return x.id === editingId; })[0];
+    var r = rowById(st.editingId);
     for (var k in rec) r[k] = rec[k];
   }
-  editingId = null;
-  if (persist()) toast("บันทึกแล้ว");
-  render();
+  st.editingId = null;
+  if (fn.persist()) fn.toast("บันทึกแล้ว");
+  fn.render();
 }
 
-// ปุ่มที่ต้องกดสองครั้งเพื่อยืนยัน
 function armed(btn, armedText, label) {
   if (btn.classList.contains("armed")) return true;
   btn.classList.add("armed");
@@ -373,63 +588,68 @@ function armed(btn, armedText, label) {
   }, 3000);
   return false;
 }
-
-// ---------- เหตุการณ์ ----------
-try { render(); } catch (e) { results.innerHTML = '<div class="empty" style="color:#c62828">เกิดข้อผิดพลาด: ' + esc(e.message) + "</div>"; }
-search.addEventListener("input", function () {
-  editingId = null;
-  render();
-});
+A.armed = armed;
 
 results.addEventListener("click", function (e) {
-  var t = e.target;
-  var b = t.closest ? t.closest("button") : null;
-  if (!b) return;
-
-  if (b.classList.contains("edit")) { startEdit(b.getAttribute("data-id")); return; }
-  if (b.classList.contains("cancel")) { editingId = null; render(); return; }
-  if (b.classList.contains("save")) { saveEdit(); return; }
-
-  if (b.classList.contains("sw")) {
-    draftColor = b.getAttribute("data-c");
+  var t = e.target, b;
+  if ((b = up(t, "edit"))) { startEdit(b.getAttribute("data-id")); return; }
+  if (up(t, "cancel")) { st.editingId = null; if (A.applyPending) A.applyPending(); fn.render(); return; }
+  if (up(t, "save")) { saveEdit(); return; }
+  if ((b = up(t, "sw"))) {
+    st.draftColor = b.getAttribute("data-c");
     var all = results.querySelectorAll(".editing .sw");
     for (var i = 0; i < all.length; i++) {
-      all[i].classList.toggle("on", all[i].getAttribute("data-c") === draftColor);
+      all[i].classList.toggle("on", all[i].getAttribute("data-c") === st.draftColor);
     }
     return;
   }
-
-  if (b.classList.contains("del")) {
+  if ((b = up(t, "del"))) {
     if (!armed(b, "กดอีกครั้งเพื่อลบ", "ลบ")) return;
-    rows = rows.filter(function (x) { return x.id !== editingId; });
-    editingId = null;
-    if (persist()) toast("ลบแล้ว");
-    render();
+    var gone = st.editingId;
+    st.rows = st.rows.filter(function (x) { return x.id !== gone; });
+    st.favs = st.favs.filter(function (x) { return x !== gone; });
+    fn.saveFavs();
+    st.editingId = null;
+    if (fn.persist()) fn.toast("ลบแล้ว");
+    fn.render();
   }
 });
 
 $("addBtn").addEventListener("click", function () { startEdit("new"); });
-
-window.APP.api = {
-  getRows: function () { return rows; },
-  setRows: function (r) { rows = r; },
-  render: render, toast: toast, persist: persist, defaults: defaults, armed: armed, KEY: KEY,
-  cancelEdit: function () { editingId = null; }
-};
-render();
-stat("3");
+if (window.stat) stat("4");
 })();
 </script>
+
 <script>
 (function () {
 "use strict";
-var api = window.APP && window.APP.api;
-if (!api) return;
 function $(id) { return document.getElementById(id); }
+
+// โหมดมืด
+var cur = "light";
+try { cur = localStorage.getItem("route-theme-v1") || "light"; } catch (e) {}
+function applyTheme(t) {
+  if (t === "dark") document.documentElement.setAttribute("data-theme", "dark");
+  else document.documentElement.removeAttribute("data-theme");
+  var b = $("themeBtn");
+  if (b) b.textContent = (t === "dark") ? "☀️" : "🌙";
+}
+applyTheme(cur);
+try {
+  $("themeBtn").addEventListener("click", function () {
+    cur = (cur === "dark") ? "light" : "dark";
+    applyTheme(cur);
+    try { localStorage.setItem("route-theme-v1", cur); } catch (e) {}
+  });
+} catch (e) {}
+
+var A = window.APP;
+if (!A || !A.fn) return;
+var st = A.st, fn = A.fn;
 
 try {
   $("exportBtn").addEventListener("click", function () {
-    var blob = new Blob([JSON.stringify(api.getRows(), null, 2)], { type: "application/json" });
+    var blob = new Blob([JSON.stringify(st.rows, null, 2)], { type: "application/json" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = "route-data.json";
@@ -437,7 +657,7 @@ try {
     a.click();
     document.body.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
-    api.toast("สำรองข้อมูลแล้ว");
+    fn.toast("สำรองข้อมูลแล้ว");
   });
 } catch (e) {}
 
@@ -451,19 +671,19 @@ try {
       try {
         var a = JSON.parse(reader.result);
         if (!Array.isArray(a) || !a.every(function (x) { return x && typeof x === "object" && "code" in x; })) throw new Error("bad");
-        api.setRows(a.map(function (x, i) {
+        st.rows = a.map(function (x, i) {
           return {
             id: String(x.id || "i" + i), no: x.no || "", name: x.name || "", code: x.code || "",
             zone: x.zone || "", ref: x.ref || "", gate: x.gate || "", rank: x.rank || "",
             color: x.color || "", note: x.note || ""
           };
-        }));
-        api.persist();
-        api.cancelEdit();
-        api.render();
-        api.toast("นำเข้าข้อมูลแล้ว");
+        });
+        fn.persist();
+        st.editingId = null;
+        fn.render();
+        fn.toast("นำเข้าข้อมูลแล้ว");
       } catch (err) {
-        api.toast("ไฟล์ไม่ถูกต้อง");
+        fn.toast("ไฟล์ไม่ถูกต้อง");
       }
     };
     reader.readAsText(file);
@@ -474,19 +694,207 @@ try {
 try {
   $("resetBtn").addEventListener("click", function () {
     var b = $("resetBtn");
-    if (!api.armed(b, "กดอีกครั้งเพื่อล้างทั้งหมด", "คืนค่าเริ่มต้น")) return;
-    try { localStorage.removeItem(api.KEY); } catch (e) {}
-    api.setRows(api.defaults());
-    api.cancelEdit();
-    api.render();
-    api.toast("คืนค่าเริ่มต้นแล้ว");
+    if (!A.armed || !A.armed(b, "กดอีกครั้งเพื่อล้างทั้งหมด", "คืนค่าเริ่มต้น")) return;
+    try { localStorage.removeItem(fn.KEY); } catch (e) {}
+    st.rows = fn.defaults();
+    st.editingId = null; st.zone = ""; st.favOnly = false;
+    if (A.remote) fn.persist();
+    fn.render();
+    fn.toast("คืนค่าเริ่มต้นแล้ว");
   });
 } catch (e) {}
 
-stat("4");
+if (window.stat) stat("5");
 })();
 </script>
 
+<script>
+(function () {
+"use strict";
+var A = window.APP;
+if (!A || !A.fn || !A.remote) { if (window.stat) stat("6"); return; }
+var C = A.CONFIG, st = A.st, fn = A.fn;
+var DB = String(C.databaseURL).replace(/\/+$/, "");
+var API = encodeURIComponent(C.apiKey);
+var RT = "route-admin-rt";
+function $(id) { return document.getElementById(id); }
+var syncEl = $("sync"), lockBtn = $("lockBtn"), loginEl = $("login"), pw = $("pw"), msgEl = $("loginMsg");
+var tok = { id: "", rt: "", exp: 0 }, remember = false, live = false, updated = 0;
+
+function p2(n) { return (n < 10 ? "0" : "") + n; }
+function showSync() {
+  var d = updated ? new Date(updated) : null;
+  syncEl.textContent = (live ? "🟢 ซิงก์สด" : "⚪ ออฟไลน์") + (d ? " · อัปเดตล่าสุด " + p2(d.getHours()) + ":" + p2(d.getMinutes()) : "");
+}
+
+function normRows(a) {
+  if (a && !Array.isArray(a) && typeof a === "object") a = Object.keys(a).map(function (k) { return a[k]; });
+  var out = [];
+  (a || []).forEach(function (x, i) {
+    if (!x || typeof x !== "object") return;
+    out.push({
+      id: String(x.id || "r" + i), no: x.no || "", name: x.name || "", code: x.code || "",
+      zone: x.zone || "", ref: x.ref || "", gate: x.gate || "", rank: x.rank || "",
+      color: x.color || "", note: x.note || ""
+    });
+  });
+  return out;
+}
+
+// ---------- รับข้อมูลสด ----------
+A.applyPending = function () {
+  if (A.pending) { st.rows = A.pending; A.pending = null; fn.render(); }
+};
+function onData(data) {
+  live = true;
+  if (data === null || typeof data !== "object") {
+    A.remoteEmpty = true;
+    showSync();
+    if (tok.id) uploadInitial();
+    return;
+  }
+  A.remoteEmpty = false;
+  updated = data.updated || 0;
+  var rows = normRows(data.rows);
+  fn.cacheRows(rows);
+  if (st.editingId) { A.pending = rows; showSync(); return; }
+  st.rows = rows;
+  fn.render();
+  showSync();
+}
+function poll() {
+  return fetch(DB + "/routes.json").then(function (r) { return r.json(); }).then(onData)
+    .catch(function () { live = false; showSync(); });
+}
+function start() {
+  showSync();
+  if (typeof EventSource === "undefined") { poll(); setInterval(poll, 20000); return; }
+  var es = new EventSource(DB + "/routes.json");
+  es.addEventListener("put", function (ev) {
+    try { var m = JSON.parse(ev.data); if (m.path === "/") onData(m.data); } catch (e) {}
+  });
+  es.onopen = function () { live = true; showSync(); };
+  es.onerror = function () { live = false; showSync(); };
+}
+
+// ---------- รหัสผู้ดูแล ----------
+function post(url, body, form) {
+  return fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": form ? "application/x-www-form-urlencoded" : "application/json" },
+    body: body
+  }).then(function (r) {
+    return r.json().then(function (j) { if (!r.ok) throw j; return j; });
+  });
+}
+function setTok(id, rt, exp) {
+  tok.id = id; tok.rt = rt;
+  tok.exp = Date.now() + (parseInt(exp, 10) || 3600) * 1000;
+  if (remember) { try { localStorage.setItem(RT, rt); } catch (e) {} }
+}
+function signIn(password) {
+  return post("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + API,
+    JSON.stringify({ email: C.adminEmail, password: password, returnSecureToken: true }))
+    .then(function (j) { setTok(j.idToken, j.refreshToken, j.expiresIn); });
+}
+function refresh() {
+  return post("https://securetoken.googleapis.com/v1/token?key=" + API,
+    "grant_type=refresh_token&refresh_token=" + encodeURIComponent(tok.rt), true)
+    .then(function (j) { setTok(j.id_token, j.refresh_token, j.expires_in); });
+}
+function fresh() {
+  if (tok.id && tok.exp - Date.now() > 60000) return Promise.resolve();
+  return refresh();
+}
+function setAdmin(on) {
+  A.canEdit = on;
+  document.body.classList.toggle("admin", on);
+  lockBtn.textContent = on ? "🔓" : "🔒";
+  lockBtn.title = on ? "ออกจากโหมดแก้ไข" : "เข้าโหมดแก้ไข";
+  if (!on) st.editingId = null;
+  fn.render();
+}
+
+// ---------- บันทึกขึ้นระบบ ----------
+A.push = function (rows) {
+  var body = JSON.stringify({ rows: rows, updated: Date.now() });
+  return fresh().then(function () {
+    return fetch(DB + "/routes.json?auth=" + encodeURIComponent(tok.id), { method: "PUT", body: body });
+  }).then(function (r) {
+    if (!r.ok) {
+      if (r.status === 401 || r.status === 403) { setAdmin(false); throw new Error("auth"); }
+      throw new Error("http");
+    }
+    fn.toast("บันทึกขึ้นระบบแล้ว");
+  }).catch(function (e) {
+    fn.toast(e && e.message === "auth" ? "หมดสิทธิ์แก้ไข ใส่รหัสใหม่อีกครั้ง" : "บันทึกขึ้นระบบไม่สำเร็จ");
+    poll();
+  });
+};
+function uploadInitial() {
+  A.push(st.rows).then(function () { A.remoteEmpty = false; });
+}
+
+function loginFail(err) {
+  var m = (err && err.error && err.error.message) || "";
+  if (/TOO_MANY/.test(m)) return "ลองผิดหลายครั้ง รอสักครู่แล้วลองใหม่";
+  if (/INVALID|PASSWORD|EMAIL_NOT_FOUND|CREDENTIALS/.test(m)) return "รหัสไม่ถูกต้อง";
+  if (m) return "เข้าระบบไม่สำเร็จ (" + m + ")";
+  return "เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่";
+}
+function doLogin() {
+  var v = pw.value;
+  if (!v) { msgEl.textContent = "ใส่รหัสก่อน"; return; }
+  msgEl.textContent = "กำลังตรวจสอบ...";
+  remember = $("remember").checked;
+  signIn(v).then(function () {
+    pw.value = ""; msgEl.textContent = ""; loginEl.hidden = true;
+    setAdmin(true);
+    fn.toast("เข้าโหมดแก้ไขแล้ว");
+    if (A.remoteEmpty) uploadInitial();
+  }).catch(function (err) { msgEl.textContent = loginFail(err); });
+}
+
+lockBtn.addEventListener("click", function () {
+  if (A.canEdit) {
+    tok = { id: "", rt: "", exp: 0 };
+    remember = false;
+    try { localStorage.removeItem(RT); } catch (e) {}
+    setAdmin(false);
+    fn.toast("ออกจากโหมดแก้ไขแล้ว");
+  } else {
+    loginEl.hidden = !loginEl.hidden;
+    if (!loginEl.hidden) pw.focus();
+  }
+});
+$("loginGo").addEventListener("click", doLogin);
+$("loginX").addEventListener("click", function () { loginEl.hidden = true; pw.value = ""; msgEl.textContent = ""; });
+pw.addEventListener("keydown", function (e) { if (e.key === "Enter") doLogin(); });
+
+// เข้าอัตโนมัติถ้าเคยกด "จำเครื่องนี้"
+try {
+  var saved = localStorage.getItem(RT);
+  if (saved) {
+    tok.rt = saved; remember = true;
+    refresh().then(function () { setAdmin(true); })
+      .catch(function () { try { localStorage.removeItem(RT); } catch (e) {} });
+  }
+} catch (e) {}
+
+start();
+if (window.stat) stat("6");
+})();
+</script>
+
+<script>
+(function () {
+  var e = document.getElementById("stat");
+  if (e && e.textContent.replace(/\s/g, "") !== "123456") {
+    e.hidden = false;
+    e.textContent = " · โหลดได้เฉพาะ:" + e.textContent;
+  }
+})();
+</script>
 
 </body>
 </html>
